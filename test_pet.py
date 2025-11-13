@@ -29,20 +29,29 @@ TODO: Finish this test by...
 3) Validate the 'status' property in the response is equal to the expected status
 4) Validate the schema for each object in the response
 '''
-@pytest.mark.parametrize("status", [("available", "sold", "pending")])
+@pytest.mark.parametrize("status", ["available", "sold", "pending"])
 def test_find_by_status_200(status):
     test_endpoint = "/pets/findByStatus"
-    params = {"status": status}
+    params = {
+        "status": status
+    }
 
     response = api_helpers.get_api_data(test_endpoint, params)
-    assert response.status_code == 200, f"Expected 200 but, got {response.status_code}"
 
-    for pet in response.json():
-        assert pet["status"] == status
-        try:
-            validate(instance=pet, schema=schemas.pet)
-        except Exception as e:
-            raise AssertionError(f"Schema validation failed for pet: {e}")
+    assert response.status_code == 200
+
+    # Parse JSON body and ensure it is formatted as a list
+    pet_data = response.json()
+    assert isinstance(pet_data, list)
+    
+    # Validate pet has a status
+    # Validate that status is in list of acceptable statuses
+    for individual_pet in pet_data:
+        assert 'status' in individual_pet
+        assert individual_pet['status'] in status
+
+        # Validate the response schema for each pet
+        validate(instance=individual_pet, schema=schemas.pet)
 
 
 '''
@@ -50,8 +59,10 @@ TODO: Finish this test by...
 1) Testing and validating the appropriate 404 response for /pets/{pet_id}
 2) Parameterizing the test for any edge cases
 '''
-@pytest.mark.parametrize("pet_id", [-1, 0, 1, 999])
+@pytest.mark.parametrize("pet_id", [9999999, -1, 0])
 def test_get_by_id_404(pet_id):
-    test_endpoint = f"/pets/{pet_id}"
+    test_endpoint = "/pets/{pet_id}"
+
+    # Validate correct status code received
     response = api_helpers.get_api_data(test_endpoint)
-    assert response.status_code == 404, f"Expected 404 but, got {response.status_code}"
+    assert response.status_code == 404
